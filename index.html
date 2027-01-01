@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aランク所持数ボード</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aランク">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{--ink:#26272e;--sub:#6d6f7b;--line:#ececf1;--soft:#f5f5f8;--red:#c2334d;--j:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;--num:Outfit,"Hiragino Sans",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{color-scheme:light;margin:0;background:#fff;color:var(--ink);font:500 16px/1.5 var(--j);overflow-x:clip}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{min-height:44px;border:0;border-radius:22px;cursor:pointer;font-weight:700;padding:0 16px;background:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+main{max-width:1000px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+h1{font-size:26px;line-height:1.2;margin:0}
+.sum{margin:0;font-size:14px;color:var(--sub)}.sum b{font:600 26px/1 var(--num);color:var(--ink);margin:0 2px 0 6px}.sum span{margin-right:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 20px}
+.seg{display:flex;flex:1 1 260px;max-width:360px;background:var(--soft);border-radius:24px;padding:3px}
+.seg button{flex:1;padding:0 6px;color:var(--sub);font-size:15px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #26272e1f}
+.act{background:var(--ink);color:#fff}.ghost{color:var(--sub)}
+#st{margin:0 0 14px;font-size:14px;color:var(--sub)}#st:empty{display:none}
+</style>
+<header><h1>Aランク所持数</h1><p class="sum"><span>選手<b id="sp">–</b>枚</span>限凸コーチ<b id="sc">–</b>枚</p></header>
+<nav><div class="seg" role="group" aria-label="絞り込み"><button id="f-all" data-f="all">すべて</button><button id="f-have" data-f="have">所持あり</button><button id="f-zero" data-f="zero">0枚</button></div>
+<button id="add" class="act" disabled>選手を追加</button><button id="undo" class="ghost" disabled>元に戻す</button><button id="copy" class="ghost" disabled>コピー</button></nav>
+<p id="st" role="status">読み込み中…</p>
+<style>
+#list{columns:2 330px;column-gap:32px}
+section{break-inside:avoid;margin:0 0 26px;--p:#ebe9f1}
+.p0{--p:#ffe3ee}.p1{--p:#fff0bd}.p2{--p:#d3f2e1}.p3{--p:#d2eafd}.p4{--p:#e5defc}.p5{--p:#ffdbe2}
+h2{display:flex;justify-content:space-between;align-items:center;margin:0 0 4px;padding:7px 16px;background:var(--p);border-radius:12px;font:600 19px/1.4 var(--num)}
+h2 small{font:700 14px/1 var(--j)}
+.r{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.r:last-child{border:0}
+.ph{position:relative;width:52px;height:52px;padding:0;border-radius:14px;overflow:hidden;background:var(--p);font-size:19px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.n{text-align:left;padding:0;border-radius:6px;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.q{display:grid;grid-template-columns:44px 40px 44px;align-items:center;background:var(--soft);border-radius:22px}
+.c{font:600 21px/32px var(--num);text-align:center;border-radius:16px;background:var(--p)}
+.s{padding:0;font-size:21px;font-weight:500;line-height:1}.s:active{background:var(--p)}
+.z .c{background:none;color:#747682}.z .n{color:var(--sub)}.z .ph img{filter:grayscale(1);opacity:.6}
+.none{color:var(--sub);padding:30px 0}
+</style>
+<div id="list"></div>
+<style>
+dialog{width:min(400px,calc(100vw - 32px));border:0;border-radius:24px;padding:24px;background:#fff;color:var(--ink);box-shadow:0 20px 60px #26272e33}
+dialog::backdrop{background:#26272e66}
+dialog h3{font-size:20px;line-height:1.2;margin:0 0 16px}
+.pic{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:16px}
+#cv{width:120px;height:120px;border-radius:24px;background:#e5defc;display:block}
+#cv.mv{touch-action:none;cursor:grab}
+.pic button{display:block;padding:0 14px;font-size:15px}#pick{background:#d2eafd}
+#zl{margin:0;font-size:13px;color:var(--sub)}#zoom{display:block;width:100%;height:32px;border:0;padding:0;accent-color:#7d6bd0}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:12px}
+.f{display:block;width:100%;height:48px;font-size:17px;border:1px solid transparent;border-radius:12px;padding:0 14px;background:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.b{display:flex;gap:4px;margin-top:8px}.b .act{margin-left:auto}#del{color:var(--red);padding:0 8px}
+#err{color:var(--red);font-size:14px;margin:0}#err:empty{display:none}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="form"><h3 id="dt">選手を追加</h3>
+<div class="pic"><canvas id="cv" width="360" height="360" role="img" aria-label="写真のプレビュー"></canvas><div>
+<button type="button" id="pick">写真を選ぶ</button><button type="button" id="nopic" class="ghost">写真を外す</button>
+<label id="zl" hidden>ドラッグで位置、バーで拡大<input id="zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+<input id="file" type="file" accept="image/*" hidden></div></div>
+<label>名前<input class="f" id="i-name" required maxlength="20" autocomplete="off"></label>
+<div class="two"><label>スピリッツ<input class="f" id="i-sp" type="number" inputmode="numeric" min="0" max="99999" step="1" placeholder="なし"></label>
+<label>所持数<input class="f" id="i-n" type="number" inputmode="numeric" min="0" max="999" step="1" required></label></div>
+<p id="err" role="alert"></p>
+<div class="b"><button type="button" id="del">削除</button><button type="button" id="cancel" class="ghost">やめる</button><button class="act" id="ok">保存</button></div></form></dialog>
+</main>
+<script>{
+// 初回起動時に入っているデータ。以後の変更はこの端末に保存する
+const SNAP={items:[{"id":"s0","name":"呉昇桓","sp":5300,"n":0},{"id":"s1","name":"田淵","sp":5300,"n":0},{"id":"s2","name":"ドリス","sp":5300,"n":0},{"id":"s3","name":"佐藤輝","sp":5300,"n":0},{"id":"s4","name":"森下","sp":5200,"n":2},{"id":"s5","name":"藤川","sp":5200,"n":0},{"id":"s6","name":"桐敷","sp":5100,"n":7},{"id":"s7","name":"ビーズリー","sp":5100,"n":1},{"id":"s8","name":"岩田","sp":5100,"n":0},{"id":"s9","name":"藤浪","sp":5100,"n":0},{"id":"s10","name":"ゲラ","sp":5100,"n":7},{"id":"s11","name":"ウィリアムス","sp":5100,"n":3},{"id":"s12","name":"バース","sp":5000,"n":3},{"id":"s13","name":"山内","sp":5000,"n":0},{"id":"s14","name":"スタンリッジ","sp":5000,"n":0},{"id":"s15","name":"藤村","sp":5000,"n":0},{"id":"s16","name":"城島","sp":5000,"n":0},{"id":"s17","name":"大山","sp":5000,"n":6},{"id":"s18","name":"金本","sp":4900,"n":2},{"id":"s19","name":"限凸コーチ","sp":null,"n":11}]};
+const idb=new Promise((y,n)=>{const q=indexedDB.open('aboard',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
+idb.catch(()=>{});
+const getData=async()=>{const d=await idb;return new Promise((y,n)=>{const q=d.transaction('kv').objectStore('kv').get('items');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)})};
+const setData=async v=>{const d=await idb;return new Promise((y,n)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'items');t.oncomplete=()=>y();t.onerror=t.onabort=()=>n(t.error)})};
+const toData=b=>new Promise((y,n)=>{const q=new FileReader();q.onload=()=>y(q.result);q.onerror=n;q.readAsDataURL(b)});
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let items=[],ready=false,dirty=false,saving=false,edit=null,pic=null,src=null,img=null,ox=0,oy=0,sess=0,filter='all';const past=[];
+try{filter=localStorage.getItem('filter')||'all'}catch{}
+const say=t=>$('st').textContent=t;
+const key=i=>i.sp==null?-1:i.sp;
+function sums(){
+  const t=a=>a.reduce((s,i)=>s+i.n,0);
+  $('sp').textContent=ready?t(items.filter(i=>i.sp!=null)):'–';
+  $('sc').textContent=ready?t(items.filter(i=>i.name==='限凸コーチ')):'–';
+  document.querySelectorAll('[data-g]').forEach(e=>e.textContent='計 '+t(items.filter(i=>key(i)==e.dataset.g))+'枚');
+  $('add').disabled=$('copy').disabled=!ready;$('undo').disabled=!past.length;
+}
+function render(){
+  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
+  const show=items.filter(i=>filter==='all'||(filter==='have'?i.n>0:!i.n));
+  const gs=[...new Set(show.map(key))].sort((a,b)=>b-a);
+  $('list').innerHTML=gs.map(g=>`<section class="${g<0?'':'p'+Math.floor(g/100)%6}"><h2>${g<0?'その他':g}<small data-g="${g}"></small></h2>${show.filter(i=>key(i)===g).map(i=>{const n=esc(i.name),d=esc(i.id);return `<div class="r${i.n?'':' z'}" data-id="${d}"><button class="ph" data-a="edit" aria-label="${n}の写真を編集">${esc([...i.name][0]||'')}${i.img?`<img alt="" src="${esc(i.img)}">`:''}</button><button class="n" data-a="edit">${n}</button><div class="q"><button class="s" data-a="-1" aria-label="${n}を1枚減らす"${i.n?'':' disabled'}>−</button><span class="c">${Number(i.n)}</span><button class="s" data-a="1" aria-label="${n}を1枚増やす">＋</button></div></div>`}).join('')}</section>`).join('')||(ready?`<p class="none">${items.length?'当てはまる選手はいません。':'まだ選手がいません。「選手を追加」から登録できます。'}</p>`:'');
+  sums();
+}
+async function save(){
+  dirty=true;if(saving)return;saving=true;
+  try{while(dirty){dirty=false;await setData(items.map(i=>({...i})))}say('')}
+  catch(e){dirty=true;say('保存できませんでした。端末の空き容量を確認して、もう一度操作してください。')}
+  saving=false;
+}
+function change(fn){past.push(JSON.stringify(items));if(past.length>50)past.shift();fn();save()}
+$('list').onclick=e=>{
+  const b=e.target.closest('[data-a]');if(!b||!ready)return;
+  const row=b.closest('.r'),it=items.find(i=>i.id===row.dataset.id);if(!it)return;
+  if(b.dataset.a==='edit')return open(it);
+  const n=Math.max(0,Math.min(999,it.n+Number(b.dataset.a)));if(n===it.n)return;
+  change(()=>it.n=n);
+  row.querySelector('.c').textContent=n;row.classList.toggle('z',!n);row.querySelector('[data-a="-1"]').disabled=!n;sums();
+};
+document.querySelector('.seg').onclick=e=>{const f=e.target.dataset.f;if(!f)return;filter=f;try{localStorage.setItem('filter',f)}catch{}render()};
+// 写真: 正方形に切り抜いて縮小し、保存時にアップロードする
+const cv=$('cv'),cx=cv.getContext('2d'),W=360;
+function draw(){
+  cx.fillStyle='#e5defc';cx.fillRect(0,0,W,W);
+  const on=!!img;$('zl').hidden=!src;cv.classList.toggle('mv',!!src);$('nopic').hidden=!on;$('pick').textContent=on?'写真を変える':'写真を選ぶ';
+  if(!on)return;
+  const k=W/Math.min(img.naturalWidth,img.naturalHeight)*Number($('zoom').value),w=img.naturalWidth*k,h=img.naturalHeight*k;
+  ox=Math.max((W-w)/2,Math.min((w-W)/2,ox));oy=Math.max((W-h)/2,Math.min((h-W)/2,oy));
+  cx.drawImage(img,(W-w)/2+ox,(W-h)/2+oy,w,h);
+}
+function load(url,own){
+  const t=sess,m=new Image();
+  m.onload=()=>{if(t!==sess)return;img=m;src=own?url:null;ox=0;oy=own?1e5:0;$('zoom').value=1;draw()};
+  m.onerror=()=>{if(t===sess)$('err').textContent='この写真は開けませんでした。JPEGかPNGで試してください。'};
+  m.src=url;
+}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){$('err').textContent='';load(URL.createObjectURL(f),true)}};
+$('nopic').onclick=()=>{img=src=pic=null;draw()};
+$('zoom').oninput=draw;
+let drag=null;
+cv.onpointerdown=e=>{if(src){drag=[e.clientX,e.clientY,ox,oy];cv.setPointerCapture(e.pointerId)}};
+cv.onpointermove=e=>{if(drag){const k=W/cv.clientWidth;ox=drag[2]+(e.clientX-drag[0])*k;oy=drag[3]+(e.clientY-drag[1])*k;draw()}};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+$('dlg').onclose=()=>{sess++;if(src)URL.revokeObjectURL(src);src=null};
+$('list').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+function open(it){
+  sess++;img=src=null;pic=it?.img||null;$('err').textContent='';$('zoom').value=1;$('ok').disabled=false;$('ok').textContent='保存';draw();if(pic)load(pic,false);
+  edit=it?it.id:null;$('dt').textContent=it?'選手を編集':'選手を追加';$('del').hidden=!it;
+  $('i-name').value=it?it.name:'';$('i-sp').value=it?it.sp??'':'';$('i-n').value=it?it.n:1;$('dlg').showModal();
+}
+$('add').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();
+$('form').onsubmit=async e=>{
+  e.preventDefault();const name=$('i-name').value.trim();if(!name)return;
+  const v={name,sp:$('i-sp').value===''?null:Number($('i-sp').value),n:Number($('i-n').value)};
+  if($('ok').disabled)return;
+  const t=sess,id=edit;
+  if(src){
+    $('ok').disabled=true;$('ok').textContent='保存中…';
+    try{const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.88));pic=await toData(blob)}
+    catch(x){if(t===sess){$('err').textContent='写真を保存できませんでした。'+(x?.message||'');$('ok').disabled=false;$('ok').textContent='保存'}return}
+    if(t!==sess)return;
+  }
+  v.img=pic;
+  change(()=>{const it=items.find(i=>i.id===id);it?Object.assign(it,v):items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...v})});
+  $('dlg').close();render();
+};
+$('del').onclick=()=>{change(()=>items=items.filter(i=>i.id!==edit));$('dlg').close();render()};
+$('undo').onclick=()=>{if(past.length){items=JSON.parse(past.pop());render();save()}};
+$('copy').onclick=async()=>{
+  const t=[...new Set(items.map(key))].sort((a,b)=>b-a).map(g=>(g<0?'':g+'\n')+items.filter(i=>key(i)===g).map(i=>i.name+' '+i.n).join('\n')).join('\n\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='コピー済み'}catch{$('copy').textContent='コピー失敗'}
+  setTimeout(()=>$('copy').textContent='コピー',1500);
+};
+render();
+(async()=>{
+  try{items=await getData()||SNAP.items.map(i=>({...i}));ready=true;say('');render()}
+  catch{say('データを読み込めませんでした。プライベートブラウズを解除して、開き直してください。')}
+  navigator.storage?.persist?.().catch(()=>{});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+}</script></body></html>
