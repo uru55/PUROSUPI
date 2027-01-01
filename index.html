@@ -104,7 +104,7 @@ function render(){
   document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
   const show=items.filter(i=>filter==='all'||(filter==='have'?i.n>0:!i.n));
   const gs=[...new Set(show.map(key))].sort((a,b)=>b-a);
-  $('list').innerHTML=gs.map(g=>`<section class="${g<0?'':'p'+Math.floor(g/100)%6}"><h2>${g<0?'その他':g}<small data-g="${g}"></small></h2>${show.filter(i=>key(i)===g).map(i=>{const n=esc(i.name),d=esc(i.id);return `<div class="r${i.n?'':' z'}" data-id="${d}"><button class="ph" data-a="edit" aria-label="${n}の写真を編集">${esc([...i.name][0]||'')}${i.img?`<img alt="" src="${esc(i.img)}">`:''}</button><button class="n" data-a="edit">${n}</button><div class="q"><button class="s" data-a="-1" aria-label="${n}を1枚減らす"${i.n?'':' disabled'}>−</button><span class="c">${Number(i.n)}</span><button class="s" data-a="1" aria-label="${n}を1枚増やす">＋</button></div></div>`}).join('')}</section>`).join('')||(ready?`<p class="none">${items.length?'当てはまる選手はいません。':'まだ選手がいません。「選手を追加」から登録できます。'}</p>`:'');
+  $('list').innerHTML=gs.map(g=>`<section class="${g<0?'':'p'+Math.floor(g/100)%6}"><h2>${g<0?'その他':g}<small data-g="${g}"></small></h2>${show.filter(i=>key(i)===g).map(i=>{const n=esc(i.name),d=esc(i.id);return `<div class="r${i.n?'':' z'}" data-id="${d}"><button class="ph" data-a="edit" aria-label="${n}の写真を編集">${i.img?`<img alt="" src="${esc(i.img)}">`:esc([...i.name][0]||'')}</button><button class="n" data-a="edit">${n}</button><div class="q"><button class="s" data-a="-1" aria-label="${n}を1枚減らす"${i.n?'':' disabled'}>−</button><span class="c">${Number(i.n)}</span><button class="s" data-a="1" aria-label="${n}を1枚増やす">＋</button></div></div>`}).join('')}</section>`).join('')||(ready?`<p class="none">${items.length?'当てはまる選手はいません。':'まだ選手がいません。「選手を追加」から登録できます。'}</p>`:'');
   sums();
 }
 async function save(){
@@ -148,7 +148,7 @@ cv.onpointerdown=e=>{if(src){drag=[e.clientX,e.clientY,ox,oy];cv.setPointerCaptu
 cv.onpointermove=e=>{if(drag){const k=W/cv.clientWidth;ox=drag[2]+(e.clientX-drag[0])*k;oy=drag[3]+(e.clientY-drag[1])*k;draw()}};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 $('dlg').onclose=()=>{sess++;if(src)URL.revokeObjectURL(src);src=null};
-$('list').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
+$('list').addEventListener('error',e=>{if(e.target.tagName!=='IMG')return;const it=items.find(i=>i.id===e.target.closest('.r').dataset.id);e.target.replaceWith([...(it?.name||'')][0]||'')},true);
 function open(it){
   sess++;img=src=null;pic=it?.img||null;$('err').textContent='';$('zoom').value=1;$('ok').disabled=false;$('ok').textContent='保存';draw();if(pic)load(pic,false);
   edit=it?it.id:null;$('dt').textContent=it?'選手を編集':'選手を追加';$('del').hidden=!it;
